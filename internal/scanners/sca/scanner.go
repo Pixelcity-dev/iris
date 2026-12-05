@@ -2,6 +2,7 @@ package sca
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -51,7 +52,7 @@ var manifestScanners = map[string]func(string) ([]core.Finding, error){
 }
 
 func (s *SCAScanner) Scan(ctx context.Context, target core.Target, rules []core.Rule) ([]core.Finding, error) {
-	var paths []string
+	var paths, depFiles []string
 
 	err := filepath.Walk(target.URI, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
@@ -66,6 +67,9 @@ func (s *SCAScanner) Scan(ctx context.Context, target core.Target, rules []core.
 		base := filepath.Base(path)
 		if _, ok := manifestScanners[base]; ok || strings.HasSuffix(base, ".csproj") {
 			paths = append(paths, path)
+		}
+		if _, ok := depParsers[base]; ok {
+			depFiles = append(depFiles, path)
 		}
 		return nil
 	})
@@ -88,7 +92,47 @@ func (s *SCAScanner) Scan(ctx context.Context, target core.Target, rules []core.
 		findings = append(findings, f...)
 	}
 
+	if vulnCheckEnabled(target) {
+		vf, err := s.vulnFindings(ctx, depFiles)
+		if err != nil {
+			return findings, fmt.Errorf("vulnerability lookup failed (inventory results kept): %w", err)
+		}
+		findings = append(findings, vf...)
+	}
+
 	return findings, nil
+}
+
+// vulnCheckEnabled reports whether the caller opted in to online
+// vulnerability lookups via the "vuln_check" target option.
+func vulnCheckEnabled(t core.Target) bool {
+	v, _ := t.Options["vuln_check"].(bool)
+	return v
+}
+
+func (s *SCAScanner) vulnFindings(ctx context.Context, files []string) ([]core.Finding, error) {
+	sort.Strings(files)
+	var deps []Dependency
+	for _, f := range files {
+		deps = append(deps, CollectDependencies(f)...)
+	}
+	return VulnFindings(ctx, os.Getenv("IRIS_OSV_URL"), dedupDeps(deps))
+}
+
+// dedupDeps drops repeats of the same package@version within one file (for
+// example a module listed twice) while keeping the same package in different
+// files, so each finding points at the file that needs fixing.
+func dedupDeps(deps []Dependency) []Dependency {
+	seen := map[string]bool{}
+	out := deps[:0]
+	for _, d := range deps {
+		k := d.File + "\x00" + d.Ecosystem + "\x00" + d.Name + "\x00" + d.Version
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func scanGoModules(path string) ([]core.Finding, error) {
