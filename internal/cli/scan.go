@@ -28,6 +28,7 @@ var (
 	scanRecursive bool
 	scanExclude   []string
 	scanInclude   []string
+	scanVulnCheck bool
 )
 
 var scanCmd = &cobra.Command{
@@ -55,6 +56,8 @@ func init() {
 	scanCmd.Flags().BoolVarP(&scanRecursive, "recursive", "r", true, "scan recursively (disable to report top-level files only)")
 	scanCmd.Flags().StringSliceVar(&scanExclude, "exclude", nil, "file globs to exclude (e.g. '*.min.js', 'testdata/**')")
 	scanCmd.Flags().StringSliceVar(&scanInclude, "include", nil, "only report files matching these globs")
+
+	scanCmd.Flags().BoolVar(&scanVulnCheck, "vuln-check", false, "look up dependencies in OSV.dev for known vulnerabilities (sends package names and versions only)")
 
 	rootCmd.AddCommand(scanCmd)
 }
@@ -135,6 +138,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	targetObj := core.Target{Kind: targetKind, URI: target}
+	if scanVulnCheck {
+		targetObj.Options = map[string]interface{}{"vuln_check": true}
+	}
 
 	// Scanning never requires an account — webscan included. Results are
 	// uploaded to the dashboard scan history only when a session exists;

@@ -116,6 +116,9 @@ iris scan .
 # Run a focused set of scanners and fail on high or critical findings
 iris scan . --scanner sast,sca,secrets --severity high --exit-code
 
+# Also look up dependencies for known vulnerabilities (opt-in, uses the network)
+iris scan . --scanner sca --vuln-check --severity high --exit-code
+
 # Audit a website you are authorized to test
 iris webscan https://example.com
 
@@ -138,7 +141,7 @@ iris init
 | --- | --- | --- |
 | `sast` | YAML-driven pattern rules for SQL injection, XSS, command injection, path traversal, weak cryptography, and hardcoded credentials. Supports Go, Python, JavaScript/TypeScript, Java, Rust, Ruby, PHP, C#, C/C++, Kotlin, and Swift. | directories, repositories |
 | `secrets` | 18 credential patterns covering AWS, GitHub, GitLab, Slack, Google, Stripe, Twilio, SendGrid, Heroku, private keys, JWTs, passwords in URLs, and connection strings. Matched values are redacted in output. | directories, repositories |
-| `sca` | Dependency inventory from nine manifest formats: `go.mod`, `package.json`, `requirements.txt`/`Pipfile`, `pom.xml`, `build.gradle`, `Cargo.toml`, `Gemfile`, `composer.json`, and `*.csproj`. | directories, repositories |
+| `sca` | Dependency inventory from nine manifest formats: `go.mod`, `package.json`, `requirements.txt`/`Pipfile`, `pom.xml`, `build.gradle`, `Cargo.toml`, `Gemfile`, `composer.json`, and `*.csproj`. With `--vuln-check`, pinned dependencies (including `package-lock.json`, `Cargo.lock`, `Gemfile.lock`, and `composer.lock`) are checked against [OSV.dev](https://osv.dev) for known vulnerabilities. | directories, repositories |
 | `iac` | Dockerfile, Terraform/HCL, and Kubernetes checks: unpinned images, public S3 ACLs, `0.0.0.0/0` ingress, privileged pods, host networking, and disabled logging. | directories, repositories |
 | `container` | Dockerfile checks: exposed SSH, root user, privileged mode, and host networking. | Dockerfile |
 | `dast` | Security headers, HSTS, TLS, cookies, CORS, information disclosure, clickjacking, HTTPS redirect, and risky HTTP methods. | URL |
@@ -319,6 +322,7 @@ The following commands exist but are early scaffolding rather than finished feat
 - Built-in file scanners read only the target path you give them.
 - Scans never require an account. If no PixelCity session exists, dashboard upload is skipped.
 - After `iris cloud login`, results can be saved to your dashboard scan history. Use `--no-upload` to disable this unconditionally, or `iris cloud logout` to remove the session.
+- `--vuln-check` is the one dependency-scan option that uses the network: it sends package names, ecosystems, and versions (never source code or file paths) to `api.osv.dev`. Set `IRIS_OSV_URL` to use a mirror.
 - Website and network scans make outbound requests by design. Run them only against systems you are authorized to test.
 
 ## Project status
@@ -328,7 +332,7 @@ Iris is under active development. The most mature paths today are secret scannin
 Known limits:
 
 - SAST is rule-driven and pattern-based. The built-in patterns target obvious single-line matches and should not replace a dedicated SAST tool; expect limited coverage and false positives.
-- SCA inventories dependency manifests (including `go.mod` require blocks). It does not yet correlate packages with CVE feeds.
+- SCA inventories dependency manifests. Vulnerability correlation is opt-in (`--vuln-check`) and only covers dependencies pinned to an exact version: Go, `package-lock.json`, `requirements.txt` (`==` pins), `Cargo.lock`, `Gemfile.lock`, `composer.lock`, and `pom.xml` with literal versions. Version ranges, Gradle, and `.csproj` files are inventoried but not looked up.
 - Some convenience commands (`db`, `mcp`, `plugin`, `server`) are scaffolds; they do not provide production behavior yet.
 - Detection quality and coverage improve release by release. Validate findings before using them as a hard production gate.
 
