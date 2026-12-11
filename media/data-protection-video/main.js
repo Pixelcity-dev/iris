@@ -25,10 +25,11 @@ function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; le
 const rnd = mulberry32(20261211);
 const R = (a = 0, b = 1) => a + (b - a) * rnd();
 
+// Geist-style monochrome palette; colour only where it carries meaning
 const COL = {
-  cyan: 0x2563eb, blue: 0x0ea5e9, violet: 0x7c3aed, red: 0xe11d48, green: 0x10b981, amber: 0xf59e0b, white: 0x94a3b8,
+  cyan: 0x171717, blue: 0x8f8f8f, violet: 0x7928ca, red: 0xe5484d, green: 0x18a66a, amber: 0xf5a623, white: 0xa1a1a1,
 };
-const CSS = { cyan: '#2563eb', blue: '#0284c7', violet: '#7c3aed', red: '#e11d48', green: '#059669', amber: '#d97706', white: '#111827', dim: '#6b7280' };
+const CSS = { cyan: '#171717', blue: '#666666', violet: '#7928CA', red: '#E5484D', green: '#18a66a', amber: '#F5A623', white: '#171717', dim: '#666666' };
 const glow = (hex) => new THREE.Color(hex); // flat colour (clean look: no HDR glow)
 // clean look: no glows on any canvas drawing
 Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { set() {}, get() { return 0; } });
@@ -43,7 +44,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xeef1f6, 0.016);
+scene.fog = new THREE.FogExp2(0xf5f5f5, 0.016);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.9;
@@ -59,7 +60,7 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new OutputPass());
 
 // fonts must be ready before any canvas texture is drawn
-await Promise.all(['300', '400', '500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px Inter`)).concat([document.fonts.load('500 40px Mono'), document.fonts.load('700 40px Mono')]));
+await Promise.all(['300', '400', '500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px Geist`)).concat([document.fonts.load('500 40px GeistMono'), document.fonts.load('700 40px GeistMono')]));
 
 // lights
 scene.add(new THREE.HemisphereLight(0xffffff, 0xd8dee8, 1.5));
@@ -96,7 +97,7 @@ function fresnelMat(hex, { power = 2.2, intensity = 1.6, base = 0.04, opacity = 
     fragmentShader: /* glsl */`uniform vec3 uColor; uniform float uPower,uInt,uBase,uOpacity,uClipY; varying vec3 vN; varying vec3 vV; varying vec3 vL;
       void main(){ if(vL.y > uClipY) discard; float f = pow(1.-abs(dot(normalize(vN),normalize(vV))), uPower);
         float edge = smoothstep(uClipY-0.25, uClipY, vL.y)*3.0;
-        float a = clamp((uBase + f*uInt + edge)*uOpacity*0.32, 0., 0.85); gl_FragColor = vec4(uColor, a); }`,
+        float a = clamp((uBase + f*uInt + edge)*uOpacity*0.2, 0., 0.8); gl_FragColor = vec4(uColor, a); }`,
     transparent: true, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide,
   });
 }
@@ -120,53 +121,29 @@ function texPlane(ct, width, { intensity = 1, additive = false, opacity = 1 } = 
   return mesh;
 }
 
-// ───────────────────────────────────────────── vector icons (drawn in a -50..50 box)
-function icon(ctx, name, cx, cy, s, color, lw = 6, glowAmt = 18) {
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(s / 50, s / 50);
-  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  
-  const b = () => ctx.beginPath(), st = () => ctx.stroke(), dot = (x, y, r) => { b(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
-  const P = Math.PI;
-  switch (name) {
-    case 'photo': b(); ctx.roundRect(-40, -30, 80, 60, 10); st(); b(); ctx.moveTo(-34, 24); ctx.lineTo(-12, 0); ctx.lineTo(2, 14); ctx.lineTo(14, 2); ctx.lineTo(34, 24); st(); b(); ctx.arc(18, -12, 7, 0, 2 * P); st(); break;
-    case 'chat': b(); ctx.roundRect(-40, -34, 80, 54, 14); st(); b(); ctx.moveTo(-18, 20); ctx.lineTo(-26, 36); ctx.lineTo(-2, 20); st(); dot(-16, -7, 5); dot(0, -7, 5); dot(16, -7, 5); break;
-    case 'card': b(); ctx.roundRect(-42, -28, 84, 56, 8); st(); ctx.lineWidth = lw * 1.6; b(); ctx.moveTo(-42, -12); ctx.lineTo(42, -12); st(); ctx.lineWidth = lw; b(); ctx.roundRect(-30, 2, 18, 14, 3); st(); b(); ctx.moveTo(6, 16); ctx.lineTo(30, 16); st(); break;
-    case 'heart': b(); ctx.moveTo(0, 32); ctx.bezierCurveTo(-52, -2, -30, -44, 0, -18); ctx.bezierCurveTo(30, -44, 52, -2, 0, 32); st(); b(); ctx.moveTo(-26, -2); ctx.lineTo(-10, -2); ctx.lineTo(-4, -13); ctx.lineTo(4, 9); ctx.lineTo(10, -2); ctx.lineTo(26, -2); st(); break;
-    case 'pin': b(); ctx.moveTo(0, 42); ctx.bezierCurveTo(-38, 2, -32, -40, 0, -40); ctx.bezierCurveTo(32, -40, 38, 2, 0, 42); st(); b(); ctx.arc(0, -10, 11, 0, 2 * P); st(); break;
-    case 'mail': b(); ctx.roundRect(-42, -28, 84, 56, 8); st(); b(); ctx.moveTo(-38, -22); ctx.lineTo(0, 6); ctx.lineTo(38, -22); st(); break;
-    case 'lock': b(); ctx.roundRect(-30, -4, 60, 46, 9); st(); b(); ctx.moveTo(-18, -4); ctx.lineTo(-18, -18); ctx.arc(0, -18, 18, P, 0); ctx.lineTo(18, -4); st(); dot(0, 14, 6); b(); ctx.moveTo(0, 16); ctx.lineTo(0, 28); st(); break;
-    case 'key': b(); ctx.arc(-22, 0, 16, 0, 2 * P); st(); b(); ctx.moveTo(-6, 0); ctx.lineTo(42, 0); ctx.moveTo(30, 0); ctx.lineTo(30, 15); ctx.moveTo(40, 0); ctx.lineTo(40, 11); st(); break;
-    case 'phone': b(); ctx.roundRect(-24, -42, 48, 84, 10); st(); b(); ctx.moveTo(-7, 31); ctx.lineTo(7, 31); st(); break;
-    case 'refresh': {
-      b(); ctx.arc(0, 0, 30, 0.3 * P, 1.75 * P); st();
-      const a = 1.75 * P, tx = 30 * Math.cos(a), ty = 30 * Math.sin(a), dx = -Math.sin(a), dy = Math.cos(a);
-      b(); ctx.moveTo(tx + dx * 4, ty + dy * 4); ctx.lineTo(tx - dx * 12 - dy * 12, ty - dy * 12 + dx * 12); ctx.moveTo(tx + dx * 4, ty + dy * 4); ctx.lineTo(tx - dx * 12 + dy * 12, ty - dy * 12 - dx * 12); st();
-      b(); ctx.moveTo(-8, 0); ctx.lineTo(-2, 8); ctx.lineTo(12, -8); st(); break;
-    }
-    case 'cloud': b(); ctx.moveTo(-26, 26); ctx.arc(-24, 8, 18, P * 0.55, P * 1.45); ctx.arc(0, -8, 24, P * 1.08, P * 1.95); ctx.arc(26, 8, 18, P * 1.5, P * 0.5); ctx.closePath(); st(); break;
-    case 'cloudup': icon(ctx, 'cloud', 0, 0, 50, color, lw, 0); b(); ctx.moveTo(0, 18); ctx.lineTo(0, -4); ctx.moveTo(-9, 5); ctx.lineTo(0, -5); ctx.lineTo(9, 5); st(); break;
-    case 'shield': b(); ctx.moveTo(0, -42); ctx.lineTo(34, -30); ctx.lineTo(34, 0); ctx.quadraticCurveTo(34, 28, 0, 44); ctx.quadraticCurveTo(-34, 28, -34, 0); ctx.lineTo(-34, -30); ctx.closePath(); st(); b(); ctx.moveTo(-14, 0); ctx.lineTo(-4, 12); ctx.lineTo(16, -12); st(); break;
-    case 'warn': b(); ctx.moveTo(0, -38); ctx.lineTo(40, 34); ctx.lineTo(-40, 34); ctx.closePath(); st(); b(); ctx.moveTo(0, -10); ctx.lineTo(0, 12); st(); dot(0, 24, 4.5); break;
-    case 'mailwarn': icon(ctx, 'mail', -6, 4, 40, color, lw * 1.25, 0); b(); ctx.arc(28, -24, 15, 0, 2 * P); st(); b(); ctx.moveTo(28, -32); ctx.lineTo(28, -24); st(); dot(28, -16, 3.5); break;
-    case 'check': b(); ctx.moveTo(-28, 2); ctx.lineTo(-8, 22); ctx.lineTo(30, -20); st(); break;
-    case 'x': b(); ctx.moveTo(-24, -24); ctx.lineTo(24, 24); ctx.moveTo(24, -24); ctx.lineTo(-24, 24); st(); break;
-    case 'eye': b(); ctx.moveTo(-44, 0); ctx.quadraticCurveTo(0, -40, 44, 0); ctx.quadraticCurveTo(0, 40, -44, 0); st(); b(); ctx.arc(0, 0, 13, 0, 2 * P); st(); dot(0, 0, 5); break;
-    case 'wifi': for (const r of [14, 30, 46]) { b(); ctx.arc(0, 26, r, 1.25 * P, 1.75 * P); st(); } dot(0, 26, 5); break;
-    case 'user': b(); ctx.arc(0, -16, 16, 0, 2 * P); st(); b(); ctx.moveTo(-32, 38); ctx.quadraticCurveTo(-30, 4, 0, 4); ctx.quadraticCurveTo(30, 4, 32, 38); st(); break;
-    case 'drive': b(); ctx.roundRect(-42, -20, 84, 40, 8); st(); dot(28, 0, 5); b(); ctx.moveTo(-30, 0); ctx.lineTo(6, 0); st(); break;
-    case 'folder': b(); ctx.moveTo(-40, -26); ctx.lineTo(-12, -26); ctx.lineTo(-4, -16); ctx.lineTo(40, -16); ctx.lineTo(40, 28); ctx.lineTo(-40, 28); ctx.closePath(); st(); break;
-    case 'bank': b(); ctx.moveTo(-42, -12); ctx.lineTo(0, -38); ctx.lineTo(42, -12); ctx.closePath(); st(); b(); for (const x of [-27, -9, 9, 27]) { ctx.moveTo(x, -4); ctx.lineTo(x, 22); } st(); b(); ctx.moveTo(-44, 32); ctx.lineTo(44, 32); st(); break;
-    case 'bug': b(); ctx.ellipse(0, 6, 18, 24, 0, 0, 2 * P); st(); b(); ctx.arc(0, -22, 10, P, 0); st(); b(); for (const y of [-4, 8, 20]) { ctx.moveTo(-18, y); ctx.lineTo(-34, y - 6); ctx.moveTo(18, y); ctx.lineTo(34, y - 6); } st(); break;
-  }
-  ctx.restore();
+// ───────────────────────────────────────────── icons: Lucide (lucide.dev, ISC licence)
+const LUCIDE = { photo: 'image', chat: 'message-circle', card: 'credit-card', heart: 'heart-pulse', pin: 'map-pin', mail: 'mail', lock: 'lock', key: 'key-round',
+  phone: 'smartphone', refresh: 'refresh-cw', cloud: 'cloud', cloudup: 'cloud-upload', shield: 'shield-check', warn: 'triangle-alert', mailwarn: 'mail-warning',
+  check: 'check', x: 'x', eye: 'eye', wifi: 'wifi', user: 'user', drive: 'hard-drive', folder: 'folder', bank: 'landmark', bug: 'bug' };
+const iconImg = {};
+await Promise.all(Object.entries(LUCIDE).map(async ([k, file]) => {
+  let svg = await (await fetch(`node_modules/lucide-static/icons/${file}.svg`)).text();
+  svg = svg.replace(/<!--.*?-->/s, '').replace('width="24"', 'width="256"').replace('height="24"', 'height="256"').replace('stroke="currentColor"', 'stroke="#000"').replace('stroke-width="2"', 'stroke-width="1.75"');
+  const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode(); iconImg[k] = img;
+}));
+const tinted = {};
+function icon(ctx, name, cx, cy, s, color) {
+  const key = name + color;
+  if (!tinted[key]) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.drawImage(iconImg[name], 0, 0, 256, 256); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, 256, 256); tinted[key] = c; }
+  const size = s * 2.1;
+  ctx.drawImage(tinted[key], cx - size / 2, cy - size / 2, size, size);
 }
 
 function tileFace(ctx, w, h, name, color) {
   const r = w * 0.16, pad = 4;
   ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(pad, pad, w - 2 * pad, h - 2 * pad, r); ctx.fill();
-  const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, hexA(color, .16)); g.addColorStop(1, hexA(color, .04));
-  ctx.fillStyle = g; ctx.fill();
-  icon(ctx, name, w / 2, h / 2, w * 0.3, color, 8, 0);
+  ctx.strokeStyle = '#eaeaea'; ctx.lineWidth = 3; ctx.stroke();
+  icon(ctx, name, w / 2, h / 2, w * 0.24, color);
 }
 function hexA(css, a) { const n = parseInt(css.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 
@@ -179,7 +156,7 @@ function makeTile(name, css, size = 1.1) {
   g.userData.face = face;
   return g;
 }
-function makeText(text, { font = '700 64px Inter', color = '#111827', width = 2, pad = 24, glowCol = null, intensity = 1.3 } = {}) {
+function makeText(text, { font = '700 64px Geist', color = '#111827', width = 2, pad = 24, glowCol = null, intensity = 1.3 } = {}) {
   const m = document.createElement('canvas').getContext('2d'); m.font = font;
   const tw = Math.ceil(m.measureText(text).width) + pad * 2; const fs = parseInt(font.match(/(\d+)px/)[1]);
   const ct = canvasTex(tw, Math.ceil(fs * 1.6), (c, w, h) => { c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; if (glowCol) { c.shadowColor = glowCol; c.shadowBlur = 18; } c.fillText(text, w / 2, h / 2 + fs * .04); });
@@ -228,10 +205,9 @@ const bgMat = new THREE.ShaderMaterial({
     void main(){
       float y = vP.y;
       vec3 top = vec3(1.0);
-      vec3 hor = mix(vec3(0.855,0.880,0.922), vec3(0.99,0.90,0.91), uRed);
+      vec3 hor = mix(vec3(0.90), vec3(0.99,0.90,0.90), uRed);
       vec3 c = mix(hor, top, smoothstep(-0.12, 0.55, y));
       float a = max(0., dot(vP, normalize(vec3(-0.6,0.3,-0.75))));
-      c = mix(c, mix(vec3(0.80,0.87,1.0), vec3(1.0,0.82,0.85), uRed), pow(a,8.)*0.35);
       gl_FragColor = vec4(c,1.);
     }`,
   side: THREE.BackSide, depthWrite: false, fog: false,
@@ -384,7 +360,7 @@ function createGlobe(N = 2400, r = 2.2) {
   const pts = new Pts(N);
   const tgt = [], src = [], del = [], land = [];
   const gold = Math.PI * (3 - Math.sqrt(5));
-  const lr = new THREE.Color(COL.cyan), sea = new THREE.Color(0xa9b8cf);
+  const lr = new THREE.Color(COL.cyan), sea = new THREE.Color(0xd4d4d4);
   for (let i = 0; i < N; i++) {
     const y = 1 - (i / (N - 1)) * 2, rad = Math.sqrt(1 - y * y), th = gold * i;
     const x = Math.cos(th) * rad, z = Math.sin(th) * rad;
@@ -453,8 +429,8 @@ defineScene('intro', 0, 11, (G) => {
   const waves = [];
   for (let i = 0; i < 3; i++) { const w = new THREE.Mesh(new THREE.RingGeometry(.98, 1, 128), new THREE.MeshBasicMaterial({ color: glow(COL.cyan, 2), transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false })); w.rotation.x = -Math.PI / 2; w.position.y = -3.19; G.add(w); waves.push(w); }
 
-  caption(5.6, 10.6, 'hero', `<div class="t">DATA <em>PROTECTION</em></div><div class="s">Cyber security — <b>explained for everyone</b></div>`, { wordDelay: .12 });
-  caption(.6, 3.4, 'statement', `<div class="t" style="font-size:54px;font-weight:300;letter-spacing:.3em;color:#6b7280">A 2-MINUTE GUIDE</div>`, { wordDelay: .1 });
+  caption(5.6, 10.6, 'hero', `<div class="t">Data <em>Protection</em></div><div class="s">Cyber security — <b>explained for everyone</b></div>`, { wordDelay: .12 });
+  caption(.6, 3.4, 'statement', `<div class="t" style="font-family:GeistMono;font-size:28px;font-weight:500;letter-spacing:.08em;color:#666">A 2-MINUTE GUIDE</div>`, { wordDelay: .1 });
 
   return (lt) => {
     const gp = range(lt, .2, 4.2);
@@ -490,10 +466,10 @@ defineScene('life', 11, 27, (G, T0) => {
   const body = new THREE.Mesh(new RoundedBoxGeometry(1.7, 3.4, .16, 6, .2), metalMat); phone.add(body);
   const scr = canvasTex(512, 1024, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 54); c.fill();
-    c.fillStyle = '#111827'; c.font = '300 120px Inter'; c.textAlign = 'center'; c.fillText('9:41', w / 2, 230);
-    c.font = '500 30px Inter'; c.fillStyle = '#6b7280'; c.fillText('Friday, December 11', w / 2, 285);
+    c.fillStyle = '#111827'; c.font = '300 120px Geist'; c.textAlign = 'center'; c.fillText('9:41', w / 2, 230);
+    c.font = '500 30px Geist'; c.fillStyle = '#6b7280'; c.fillText('Friday, December 11', w / 2, 285);
     const apps = ['photo', 'chat', 'card', 'heart', 'pin', 'mail', 'user', 'cloud', 'lock', 'bank', 'folder', 'key'];
-    const cols = [CSS.cyan, CSS.violet, CSS.amber, CSS.red, CSS.green, CSS.blue];
+    const cols = ['#171717'];
     apps.forEach((a, i) => { const x = 70 + (i % 3) * 186, y = 380 + Math.floor(i / 3) * 160; const col = cols[i % cols.length];
       c.fillStyle = hexA(col, .16); c.strokeStyle = hexA(col, .7); c.lineWidth = 3; c.beginPath(); c.roundRect(x, y, 120, 120, 30); c.fill(); c.stroke(); icon(c, a, x + 60, y + 60, 34, col, 7, 10); });
     c.fillStyle = 'rgba(17,24,39,.35)'; c.beginPath(); c.roundRect(w / 2 - 70, h - 40, 140, 8, 4); c.fill();
@@ -501,9 +477,9 @@ defineScene('life', 11, 27, (G, T0) => {
   const screen = texPlane(scr, 1.56, { intensity: 1.25 }); screen.position.z = .085; phone.add(screen);
   const phoneGlow = new THREE.Mesh(new RoundedBoxGeometry(1.76, 3.46, .1, 6, .22), fresnelMat(COL.cyan, { power: 1.5, intensity: .9 })); phone.add(phoneGlow);
 
-  const items = [['photo', CSS.cyan, 'Photos'], ['chat', CSS.violet, 'Messages'], ['card', CSS.amber, 'Payments'], ['heart', CSS.red, 'Health'], ['pin', CSS.green, 'Location'], ['mail', CSS.blue, 'Email']];
+  const items = [['photo', CSS.cyan, 'Photos'], ['chat', CSS.cyan, 'Messages'], ['card', CSS.cyan, 'Payments'], ['heart', CSS.cyan, 'Health'], ['pin', CSS.cyan, 'Location'], ['mail', CSS.cyan, 'Email']];
   const tiles = items.map(([n, c]) => { const t = makeTile(n, c, 1.15); G.add(t); return t; });
-  const labels = items.map(([, c, l]) => { const m = makeText(l, { font: '600 46px Inter', color: '#374151', width: 1.25 }); G.add(m); return m; });
+  const labels = items.map(([, c, l]) => { const m = makeText(l, { font: '600 46px Geist', color: '#374151', width: 1.25 }); G.add(m); return m; });
 
   // cloud + servers
   const cloud = new THREE.Group(); cloud.position.set(0, 3.6, -10); G.add(cloud);
@@ -666,11 +642,11 @@ defineScene('threats', 27, 47, (G, T0) => {
     weak.draw((c, w, h) => {
       c.fillStyle = '#ffffff'; c.strokeStyle = CSS.red; c.lineWidth = 5; c.shadowColor = CSS.red; c.shadowBlur = 20;
       c.beginPath(); c.roundRect(10, 10, w - 20, h - 20, 26); c.fill(); c.stroke(); c.shadowBlur = 0;
-      c.font = '700 26px Mono'; c.fillStyle = '#e11d48'; c.textAlign = 'left'; c.fillText('PASSWORD', 46, 62);
+      c.font = '700 26px GeistMono'; c.fillStyle = '#e11d48'; c.textAlign = 'left'; c.fillText('PASSWORD', 46, 62);
       const jit = crack > 0 && crack < 1 ? (hash(Math.floor(lt * 30)) - .5) * 10 : 0;
-      c.font = '700 92px Mono'; c.fillStyle = '#111827'; c.shadowColor = CSS.red; c.shadowBlur = 16; c.fillText('123456', 46 + jit, 165);
+      c.font = '700 92px GeistMono'; c.fillStyle = '#111827'; c.shadowColor = CSS.red; c.shadowBlur = 16; c.fillText('123456', 46 + jit, 165);
       if (crack > 0) { c.strokeStyle = CSS.red; c.lineWidth = 4; c.shadowBlur = 20; c.beginPath(); const L = crack; c.moveTo(380, 30); c.lineTo(lerp(380, 340, L), lerp(30, 90, L)); c.lineTo(lerp(380, 410, L), lerp(30, 130, L)); c.lineTo(lerp(380, 360, L), lerp(30, 200, L)); c.stroke();
-        c.font = '800 34px Inter'; c.fillStyle = CSS.red; c.textAlign = 'right'; c.globalAlpha = crack; c.fillText('CRACKED', w - 46, 64); c.globalAlpha = 1; }
+        c.font = '800 34px Geist'; c.fillStyle = CSS.red; c.textAlign = 'right'; c.globalAlpha = crack; c.fillText('CRACKED', w - 46, 64); c.globalAlpha = 1; }
     });
     // breach beam
     const bp = easeOut(range(lt, 11.6, 12.3)) * out;
@@ -697,7 +673,7 @@ defineScene('threats', 27, 47, (G, T0) => {
 
 // ───────────────────────────────────────────── habit card helper
 function habit(t0, t1, n, title, body) {
-  caption(t0, t1, 'habit', `<div class="k"><span>HABIT ${String(n).padStart(2, '0')} / 06</span><span class="bar"></span></div><div class="n">0${n}</div><div class="t">${title}</div><div class="b" data-d=".9">${body}</div>`, { wordDelay: .07 });
+  caption(t0, t1, 'habit', `<div class="k"><span>Habit ${String(n).padStart(2, '0')} / 06</span><span class="bar"></span></div><div class="t" style="margin-top:26px">${title}</div><div class="b" data-d=".9">${body}</div>`, { wordDelay: .07 });
 }
 
 // ═════════════════════════════════════════════ SCENE 3 · PASSWORDS (47–64)
@@ -724,7 +700,7 @@ defineScene('passwords', 47, 64, (G, T0) => {
   const panelBack = new THREE.Mesh(new RoundedBoxGeometry(4.75, 3.08, .08, 4, .14), glassMat); panelBack.position.copy(panelM.position); panelBack.position.z -= .06; panelBack.rotation.y = -.22; G.add(panelBack);
 
   const weak = '123456', strong = 'Purple-Tiger-Rides-42-Waves!';
-  const accounts = [['mail', 'Email', CSS.blue], ['bank', 'Bank', CSS.amber], ['card', 'Shopping', CSS.violet], ['chat', 'Social', CSS.green]];
+  const accounts = [['mail', 'Email', CSS.cyan], ['bank', 'Bank', CSS.cyan], ['card', 'Shopping', CSS.cyan], ['chat', 'Social', CSS.cyan]];
   const GL = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
   const genPw = (i) => { let s = ''; for (let k = 0; k < 18; k++) s += GL[Math.floor(hash(i * 31 + k, 9) * GL.length)]; return s; };
   const scr = (str, prog, seed, tt) => { let s = ''; for (let k = 0; k < str.length; k++) s += hash(k, seed) < prog ? str[k] : GL[Math.floor(hash(k + seed * 7, Math.floor(tt * 24)) * GL.length)]; return s; };
@@ -751,30 +727,30 @@ defineScene('passwords', 47, 64, (G, T0) => {
     const mgr = range(lt, 10.6, 11.2);
     panel.draw((c, w, h) => {
       c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(0, 0, w, h, 40); c.fill();
-      c.strokeStyle = hexA(CSS.cyan, .55); c.lineWidth = 4; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 38); c.stroke();
+      c.strokeStyle = '#eaeaea'; c.lineWidth = 3; c.beginPath(); c.roundRect(2, 2, w - 4, h - 4, 38); c.stroke();
       c.globalAlpha = 1 - mgr;
       if (mgr < 1) {
-        c.textAlign = 'left'; c.font = '700 30px Mono'; c.fillStyle = CSS.dim; c.fillText('CREATE PASSWORD', 70, 100);
+        c.textAlign = 'left'; c.font = '700 30px GeistMono'; c.fillStyle = CSS.dim; c.fillText('CREATE PASSWORD', 70, 100);
         c.fillStyle = '#f3f5f9'; c.strokeStyle = hexA(col, .9); c.lineWidth = 3; c.beginPath(); c.roundRect(64, 140, w - 128, 130, 22); c.fill(); c.stroke();
-        c.font = (L > 20 ? '600 46px' : '600 64px') + ' Mono'; c.fillStyle = '#111827'; c.fillText(text, 96, 225 - (L > 20 ? -4 : 0));
+        c.font = (L > 20 ? '600 46px' : '600 64px') + ' GeistMono'; c.fillStyle = '#111827'; c.fillText(text, 96, 225 - (L > 20 ? -4 : 0));
         const tw = c.measureText(text).width; if (Math.floor(lt * 2.5) % 2 === 0) { c.fillStyle = CSS.cyan; c.fillRect(100 + tw, 172, 4, 68); }
         c.fillStyle = '#e9edf3'; c.beginPath(); c.roundRect(64, 320, w - 128, 22, 11); c.fill();
         c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 18; c.beginPath(); c.roundRect(64, 320, (w - 128) * strength, 22, 11); c.fill(); c.shadowBlur = 0;
-        c.font = '500 32px Inter'; c.fillStyle = CSS.dim; c.fillText('Time to crack', 70, 440);
-        c.font = '800 66px Inter'; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 20; c.fillText(crack, 70, 520); c.shadowBlur = 0;
-        c.font = '600 30px Inter'; c.textAlign = 'right'; c.fillStyle = col; c.fillText(strength < .3 ? (L ? 'Very weak' : '') : strength < .7 ? 'Getting there' : 'Strong', w - 70, 440);
+        c.font = '500 32px Geist'; c.fillStyle = CSS.dim; c.fillText('Time to crack', 70, 440);
+        c.font = '800 66px Geist'; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 20; c.fillText(crack, 70, 520); c.shadowBlur = 0;
+        c.font = '600 30px Geist'; c.textAlign = 'right'; c.fillStyle = col; c.fillText(strength < .3 ? (L ? 'Very weak' : '') : strength < .7 ? 'Getting there' : 'Strong', w - 70, 440);
       }
       c.globalAlpha = mgr;
       if (mgr > 0) {
-        c.textAlign = 'left'; c.font = '700 30px Mono'; c.fillStyle = CSS.dim; c.fillText('PASSWORD MANAGER', 140, 100);
+        c.textAlign = 'left'; c.font = '700 30px GeistMono'; c.fillStyle = CSS.dim; c.fillText('PASSWORD MANAGER', 140, 100);
         icon(c, 'key', 92, 90, 26, CSS.cyan, 8, 12);
         accounts.forEach(([ic, name, ac], i) => {
           const y = 150 + i * 118, rp = range(lt, 11.4 + i * .55, 12.4 + i * .55);
           c.globalAlpha = mgr * easeOut(range(lt, 11.0 + i * .4, 11.5 + i * .4));
           c.fillStyle = '#f5f7fa'; c.beginPath(); c.roundRect(64, y, w - 128, 96, 20); c.fill();
           icon(c, ic, 116, y + 48, 26, ac, 8, 10);
-          c.font = '600 34px Inter'; c.fillStyle = '#111827'; c.fillText(name, 160, y + 60);
-          c.font = '500 30px Mono'; c.fillStyle = rp >= 1 ? '#047857' : '#6b7280'; c.fillText(scr(genPw(i), rp, i + 1, lt), 380, y + 59);
+          c.font = '600 34px Geist'; c.fillStyle = '#111827'; c.fillText(name, 160, y + 60);
+          c.font = '500 30px GeistMono'; c.fillStyle = rp >= 1 ? '#047857' : '#6b7280'; c.fillText(scr(genPw(i), rp, i + 1, lt), 380, y + 59);
           if (rp >= 1) { icon(c, 'check', w - 110, y + 48, 18, CSS.green, 10, 14); }
         });
       }
@@ -879,13 +855,13 @@ defineScene('mfa', 64, 79, (G, T0) => {
     pct.draw((c, w, h) => {
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 46); c.fill();
       icon(c, 'shield', w / 2, 170, 60, CSS.violet, 8, 18);
-      c.textAlign = 'center'; c.font = '600 30px Inter'; c.fillStyle = CSS.dim; c.fillText('Your sign-in code', w / 2, 300);
-      c.font = '700 74px Mono'; c.fillStyle = '#111827'; c.shadowColor = CSS.violet; c.shadowBlur = 20; c.fillText('482 915', w / 2, 400); c.shadowBlur = 0;
+      c.textAlign = 'center'; c.font = '600 30px Geist'; c.fillStyle = CSS.dim; c.fillText('Your sign-in code', w / 2, 300);
+      c.font = '700 74px GeistMono'; c.fillStyle = '#111827'; c.shadowColor = CSS.violet; c.shadowBlur = 20; c.fillText('482 915', w / 2, 400); c.shadowBlur = 0;
       const rem = 1 - ((lt * .08) % 1); c.strokeStyle = '#e5e9f0'; c.lineWidth = 10; c.beginPath(); c.arc(w / 2, 520, 44, 0, Math.PI * 2); c.stroke();
       c.strokeStyle = CSS.violet; c.beginPath(); c.arc(w / 2, 520, 44, -Math.PI / 2, -Math.PI / 2 + rem * Math.PI * 2); c.stroke();
-      c.font = '600 26px Inter'; c.fillStyle = '#111827'; c.fillText(Math.ceil(rem * 30) + 's', w / 2, 530);
+      c.font = '600 26px Geist'; c.fillStyle = '#111827'; c.fillText(Math.ceil(rem * 30) + 's', w / 2, 530);
       c.globalAlpha = codeT; c.fillStyle = hexA(CSS.green, .2); c.strokeStyle = CSS.green; c.lineWidth = 3; c.beginPath(); c.roundRect(60, 620, w - 120, 90, 45); c.fill(); c.stroke();
-      c.font = '700 32px Inter'; c.fillStyle = '#047857'; c.fillText('Code sent ✓', w / 2, 677); c.globalAlpha = 1;
+      c.font = '700 32px Geist'; c.fillStyle = '#047857'; c.fillText('Code sent ✓', w / 2, 677); c.globalAlpha = 1;
     });
     const a = lerp(-.05, .25, easeIO(range(lt, 0, 15)));
     cam(Math.sin(a) * 14.5 + .3, 1.8, Math.cos(a) * 14.5, .5, .2, 0);
@@ -919,7 +895,7 @@ defineScene('phish', 79, 95, (G, T0) => {
   const flagSpots = [px(560, 205), px(450, 330), px(450, 610), px(450, 905)];
   const flags = flagSpots.map(p => { const o = new THREE.Object3D(); o.position.copy(p); letter.add(o);
     const r = new THREE.Mesh(new THREE.RingGeometry(.15, .2, 48), basicGlow(COL.red, 3.5)); r.position.copy(p); letter.add(r); o.userData.ring = r; return o; });
-  const stamp = makeText('PHISHING', { font: '900 120px Inter', color: '#e11d48', width: 2.3 }); stamp.position.z = .08; stamp.rotation.z = .2; letter.add(stamp);
+  const stamp = makeText('PHISHING', { font: '900 120px Geist', color: '#e11d48', width: 2.3 }); stamp.position.z = .08; stamp.rotation.z = .2; letter.add(stamp);
   const shards = new Pts(1600); G.add(shards.obj);
   const okTile = makeTile('shield', CSS.green, 1.6); G.add(okTile);
 
@@ -927,17 +903,17 @@ defineScene('phish', 79, 95, (G, T0) => {
     c.fillStyle = '#f4f7fc'; c.beginPath(); c.roundRect(0, 0, w, h, 30); c.fill();
     c.fillStyle = '#e3e9f3'; c.beginPath(); c.roundRect(0, 0, w, 120, [30, 30, 0, 0]); c.fill();
     c.fillStyle = '#ff5f57'; c.beginPath(); c.arc(50, 60, 12, 0, 7); c.fill(); c.fillStyle = '#febc2e'; c.beginPath(); c.arc(88, 60, 12, 0, 7); c.fill(); c.fillStyle = '#28c840'; c.beginPath(); c.arc(126, 60, 12, 0, 7); c.fill();
-    c.font = '600 30px Inter'; c.fillStyle = '#5b6b82'; c.fillText('Inbox', 170, 71);
-    c.fillStyle = '#c6d2e3'; c.beginPath(); c.arc(84, 205, 40, 0, 7); c.fill(); c.font = '800 36px Inter'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('MB', 84, 218); c.textAlign = 'left';
-    c.font = '700 32px Inter'; c.fillStyle = '#1b2638'; c.fillText('MyBank Security', 145, 195);
-    c.font = '500 26px Mono'; c.fillStyle = '#7a879b'; c.fillText('<alert@mybank-secure-verify.co>', 145, 232);
-    c.font = '800 38px Inter'; c.fillStyle = '#c4122f'; c.fillText('URGENT: Account suspended!', 50, 335);
+    c.font = '600 30px Geist'; c.fillStyle = '#5b6b82'; c.fillText('Inbox', 170, 71);
+    c.fillStyle = '#c6d2e3'; c.beginPath(); c.arc(84, 205, 40, 0, 7); c.fill(); c.font = '800 36px Geist'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('MB', 84, 218); c.textAlign = 'left';
+    c.font = '700 32px Geist'; c.fillStyle = '#1b2638'; c.fillText('MyBank Security', 145, 195);
+    c.font = '500 26px GeistMono'; c.fillStyle = '#7a879b'; c.fillText('<alert@mybank-secure-verify.co>', 145, 232);
+    c.font = '800 38px Geist'; c.fillStyle = '#c4122f'; c.fillText('URGENT: Account suspended!', 50, 335);
     c.fillStyle = '#e1e7f0'; c.fillRect(50, 375, w - 100, 3);
-    c.font = '400 30px Inter'; c.fillStyle = '#2d3a4f';
+    c.font = '400 30px Geist'; c.fillStyle = '#2d3a4f';
     ['Dear Customer,', '', 'We detected unusual activity. Your account', 'will be CLOSED in 24 hours.', '', 'To keep access, confirm your password', 'and card number immediately:'].forEach((l, i) => c.fillText(l, 50, 440 + i * 44));
-    c.fillStyle = '#c4122f'; c.beginPath(); c.roundRect(240, 790, 420, 96, 48); c.fill(); c.font = '800 36px Inter'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('VERIFY NOW', 450, 850);
-    c.font = '500 24px Mono'; c.fillStyle = '#3a6fd8'; c.fillText('http://mybank.account-verify.co/login', 450, 935);
-    c.textAlign = 'left'; c.font = '400 24px Inter'; c.fillStyle = '#93a0b4'; c.fillText('MyBank Customer Team', 50, 1060); c.fillText('Do not reply to this message.', 50, 1100);
+    c.fillStyle = '#c4122f'; c.beginPath(); c.roundRect(240, 790, 420, 96, 48); c.fill(); c.font = '800 36px Geist'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('VERIFY NOW', 450, 850);
+    c.font = '500 24px GeistMono'; c.fillStyle = '#3a6fd8'; c.fillText('http://mybank.account-verify.co/login', 450, 935);
+    c.textAlign = 'left'; c.font = '400 24px Geist'; c.fillStyle = '#93a0b4'; c.fillText('MyBank Customer Team', 50, 1060); c.fillText('Do not reply to this message.', 50, 1100);
   });
   drawLetter();
 
@@ -1065,9 +1041,9 @@ defineScene('updates', 95, 108, (G, T0) => {
     const pr = easeIO(range(lt, 3.8, 8.4));
     prog.userData.setProgress(pr); prog.visible = pr > 0.002;
     pct.draw((c, w, h) => {
-      c.textAlign = 'center'; c.fillStyle = '#111827'; c.font = '800 96px Inter'; c.shadowColor = CSS.green; c.shadowBlur = 14;
-      if (pr < 1) { c.fillText(Math.round(pr * 100) + '%', w / 2, h / 2 + 22); c.shadowBlur = 0; c.font = '600 30px Inter'; c.fillStyle = CSS.dim; c.fillText('Updating…', w / 2, h / 2 + 80); }
-      else { icon(c, 'check', w / 2, h / 2 - 10, 60, CSS.green, 12, 20); c.shadowBlur = 0; c.font = '700 30px Inter'; c.fillStyle = '#047857'; c.fillText('Up to date', w / 2, h / 2 + 90); }
+      c.textAlign = 'center'; c.fillStyle = '#111827'; c.font = '800 96px Geist'; c.shadowColor = CSS.green; c.shadowBlur = 14;
+      if (pr < 1) { c.fillText(Math.round(pr * 100) + '%', w / 2, h / 2 + 22); c.shadowBlur = 0; c.font = '600 30px Geist'; c.fillStyle = CSS.dim; c.fillText('Updating…', w / 2, h / 2 + 80); }
+      else { icon(c, 'check', w / 2, h / 2 - 10, 60, CSS.green, 12, 20); c.shadowBlur = 0; c.font = '700 30px Geist'; c.fillStyle = '#047857'; c.fillText('Up to date', w / 2, h / 2 + 90); }
     });
     const a = lerp(.22, .02, easeIO(range(lt, 0, 13)));
     cam(Math.sin(a) * 12.5 + .8, 1.2, Math.cos(a) * 12.5, .8, .25, 0);
@@ -1153,18 +1129,18 @@ defineScene('backup', 108, 122, (G, T0) => {
       const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, infected ? '#fff1f2' : '#ffffff'); g.addColorStop(1, infected ? '#ffe4e6' : '#eef2f7'); c.fillStyle = g; c.fillRect(0, 0, w, h);
       if (!infected) {
         const names = ['Photos', 'Taxes', 'Family', 'Work', 'School', 'Music', 'Recipes', 'Travel'];
-        names.forEach((n, i) => { const x = 90 + (i % 4) * 225, y = 90 + Math.floor(i / 4) * 250; icon(c, 'folder', x + 60, y + 60, 55, lt > 11.3 ? CSS.green : CSS.cyan, 7, 12); c.font = '600 30px Inter'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText(n, x + 60, y + 165); });
+        names.forEach((n, i) => { const x = 90 + (i % 4) * 225, y = 90 + Math.floor(i / 4) * 250; icon(c, 'folder', x + 60, y + 60, 55, lt > 11.3 ? CSS.green : CSS.cyan, 7, 12); c.font = '600 30px Geist'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText(n, x + 60, y + 165); });
       } else {
         icon(c, 'lock', w / 2, 200, 90, CSS.red, 8, 24);
-        c.textAlign = 'center'; c.font = '800 54px Inter'; c.fillStyle = '#e11d48'; c.fillText('YOUR FILES ARE ENCRYPTED', w / 2, 400);
-        c.font = '500 34px Mono'; c.fillStyle = '#be123c'; c.fillText('Pay to unlock… or else.', w / 2, 470);
+        c.textAlign = 'center'; c.font = '800 54px Geist'; c.fillStyle = '#e11d48'; c.fillText('YOUR FILES ARE ENCRYPTED', w / 2, 400);
+        c.font = '500 34px GeistMono'; c.fillStyle = '#be123c'; c.fillText('Pay to unlock… or else.', w / 2, 470);
       }
     });
     big.draw((c, w, h) => {
       const s = ['3', '2', '1']; c.textAlign = 'center';
-      const gr = c.createLinearGradient(0, 40, 0, 230); gr.addColorStop(0, '#2563eb'); gr.addColorStop(1, '#7c3aed');
-      s.forEach((d, i) => { const p = easeBack(range(lt, 2.2 + i * .8, 2.8 + i * .8)) * (1 - easeIn(range(lt, 6.2, 6.8))); c.globalAlpha = clamp(p); c.font = '900 200px Inter'; c.fillStyle = gr; c.shadowColor = c.fillStyle; c.shadowBlur = 28; c.fillText(d, 150 + i * 300, 210); });
-      c.globalAlpha = clamp(easeOut(range(lt, 4.4, 5)) * (1 - easeIn(range(lt, 6.2, 6.8)))); c.shadowBlur = 0; c.fillStyle = '#6b7280'; c.font = '800 70px Inter'; c.fillText('·', 300, 170); c.fillText('·', 600, 170); c.globalAlpha = 1;
+      const gr = '#171717';
+      s.forEach((d, i) => { const p = easeBack(range(lt, 2.2 + i * .8, 2.8 + i * .8)) * (1 - easeIn(range(lt, 6.2, 6.8))); c.globalAlpha = clamp(p); c.font = '900 200px Geist'; c.fillStyle = gr; c.shadowColor = c.fillStyle; c.shadowBlur = 28; c.fillText(d, 150 + i * 300, 210); });
+      c.globalAlpha = clamp(easeOut(range(lt, 4.4, 5)) * (1 - easeIn(range(lt, 6.2, 6.8)))); c.shadowBlur = 0; c.fillStyle = '#6b7280'; c.font = '800 70px Geist'; c.fillText('·', 300, 170); c.fillText('·', 600, 170); c.globalAlpha = 1;
     });
     bigM.lookAt(camera.position);
     const a = lerp(.12, -.08, easeIO(range(lt, 0, 14)));
@@ -1183,7 +1159,7 @@ defineScene('encrypt', 122, 136, (G, T0) => {
   // phone
   const phone = new THREE.Group(); phone.position.copy(A); G.add(phone);
   phone.add(new THREE.Mesh(new RoundedBoxGeometry(1.3, 2.6, .12, 6, .16), metalMat));
-  const psc = canvasTex(360, 720, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 40); c.fill(); icon(c, 'user', w / 2, 260, 70, CSS.cyan, 8, 18); c.font = '700 36px Inter'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText('You', w / 2, 420); });
+  const psc = canvasTex(360, 720, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 40); c.fill(); icon(c, 'user', w / 2, 260, 70, CSS.cyan, 8, 18); c.font = '700 36px Geist'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText('You', w / 2, 420); });
   const pm = texPlane(psc, 1.18, { intensity: 1.3 }); pm.position.z = .065; phone.add(pm);
   // bank tower
   const bank = new THREE.Group(); bank.position.copy(B); G.add(bank);
@@ -1202,7 +1178,7 @@ defineScene('encrypt', 122, 136, (G, T0) => {
   const seeC = canvasTex(820, 140); const seeM = texPlane(seeC, 3.1, { intensity: 1.5 }); seeM.position.set(-.2, -1.05, 0); eve.add(seeM);
   const sniff = new Pts(60); G.add(sniff.obj);
   // https bar
-  const bar = canvasTex(1100, 150, (c, w, h) => { c.fillStyle = '#ffffff'; c.strokeStyle = hexA(CSS.green, .9); c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 70); c.fill(); c.stroke(); icon(c, 'lock', 85, 76, 32, CSS.green, 9, 14); c.font = '600 54px Mono'; c.fillStyle = '#047857'; c.fillText('https://', 140, 94); c.fillStyle = '#111827'; c.fillText('mybank.example', 400, 94); });
+  const bar = canvasTex(1100, 150, (c, w, h) => { c.fillStyle = '#ffffff'; c.strokeStyle = hexA(CSS.green, .9); c.lineWidth = 4; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 70); c.fill(); c.stroke(); icon(c, 'lock', 85, 76, 32, CSS.green, 9, 14); c.font = '600 54px GeistMono'; c.fillStyle = '#047857'; c.fillText('https://', 140, 94); c.fillStyle = '#111827'; c.fillText('mybank.example', 400, 94); });
   const barM = texPlane(bar, 4.4, { intensity: 1.3 }); barM.position.set(0, -2.45, 1.2); G.add(barM);
 
   habit(T(.4), T(13.6), 6, '<em>Encrypt</em> &amp; connect safely', 'Look for <strong>https://</strong> and the padlock. Avoid banking on <strong>public Wi-Fi</strong> — or use a trusted VPN. Turn on <strong>device encryption</strong>.');
@@ -1235,7 +1211,7 @@ defineScene('encrypt', 122, 136, (G, T0) => {
         const col = i === 0 ? CSS.red : enc > .5 ? CSS.green : CSS.cyan;
         c.fillStyle = '#ffffff'; c.strokeStyle = col; c.lineWidth = 4; c.shadowColor = col; c.shadowBlur = 14; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 30); c.fill(); c.stroke(); c.shadowBlur = 0;
         icon(c, enc > .5 ? 'lock' : 'chat', 70, h / 2, 30, col, 8, 10);
-        c.font = '700 48px Mono'; c.fillStyle = '#111827'; c.textAlign = 'left'; c.fillText(txt, 120, h / 2 + 16);
+        c.font = '700 48px GeistMono'; c.fillStyle = '#111827'; c.textAlign = 'left'; c.fillText(txt, 120, h / 2 + 16);
       });
     });
     // eavesdropper
@@ -1246,8 +1222,8 @@ defineScene('encrypt', 122, 136, (G, T0) => {
       const exposed = lt < 5.6;
       const col = exposed ? CSS.red : CSS.green;
       c.fillStyle = '#ffffff'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 8, 26); c.fill();
-      c.font = '600 28px Inter'; c.fillStyle = CSS.dim; c.textAlign = 'left'; c.fillText('Snooper sees:', 30, 82);
-      c.font = '700 44px Mono'; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 12; c.fillText(sees, 250, 88);
+      c.font = '600 28px Geist'; c.fillStyle = CSS.dim; c.textAlign = 'left'; c.fillText('Snooper sees:', 30, 82);
+      c.font = '700 44px GeistMono'; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 12; c.fillText(sees, 250, 88);
     });
     for (let i = 0; i < 60; i++) { const u = ((lt * .8 + i / 60) % 1); const from = curve.getPointAt(.5); const to = eve.position.clone().add(new THREE.Vector3(.3, -.2, 0)); const p = from.clone().lerp(to, u); sniff.set(i, p.x + Math.sin(i) * .1, p.y, p.z, .07, (midText ? .8 : .15) * Math.sin(u * Math.PI) * eve.scale.x, glow(lt < 5.6 ? COL.red : COL.amber, 2)); }
     sniff.commit();
@@ -1268,13 +1244,13 @@ defineScene('outro', 136, 152, (G, T0) => {
     fragmentShader: `uniform vec3 uColor; uniform float uClipY, uOpacity; varying vec3 vL; void main(){ if(vL.y>uClipY) discard; float e = smoothstep(uClipY-.3,uClipY,vL.y)*3.; gl_FragColor=vec4(uColor, clamp(uOpacity+e,0.,1.)); }`,
     wireframe: true, transparent: true, blending: THREE.NormalBlending, depthWrite: false,
   })); G.add(shellW);
-  const items = [['key', CSS.cyan], ['phone', CSS.violet], ['mailwarn', CSS.red], ['refresh', CSS.green], ['cloudup', CSS.blue], ['lock', CSS.amber]];
+  const items = [['key', CSS.cyan], ['phone', CSS.cyan], ['mailwarn', CSS.cyan], ['refresh', CSS.cyan], ['cloudup', CSS.cyan], ['lock', CSS.cyan]];
   const tiles = items.map(([n, c]) => { const t = makeTile(n, c, 1.05); G.add(t); return t; });
   const burst = new Pts(300); G.add(burst.obj);
 
-  const svg = `<svg viewBox="0 0 30 30"><path d="M6 15.5l6 6L24 9" fill="none" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/></svg>`;
+  const svg = `<svg viewBox="0 0 30 30"><path d="M6 15.5l6 6L24 9" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/></svg>`;
   const rows = ['Strong, unique passwords', 'Two-factor authentication', 'Think before you click', 'Keep software updated', 'Back up: 3-2-1', 'Encrypt &amp; connect safely'];
-  caption(T(.6), T(8.6), 'check', `<div class="k" style="font-family:Mono;font-weight:700;font-size:20px;letter-spacing:.24em;color:#2563eb;margin-bottom:26px">YOUR 6 HABITS</div>` + rows.map((r, i) => `<div class="row" data-d="${(1.4 + i * .55).toFixed(2)}"><span class="box">${svg}</span>${r}</div>`).join(''), { wordDelay: 0 });
+  caption(T(.6), T(8.6), 'check', `<div class="k" style="font-family:GeistMono;font-weight:500;font-size:18px;letter-spacing:.08em;color:#666;margin-bottom:18px">YOUR 6 HABITS</div>` + rows.map((r, i) => `<div class="row" data-d="${(1.4 + i * .55).toFixed(2)}"><span class="box">${svg}</span>${r}</div>`).join(''), { wordDelay: 0 });
   caption(T(9.6), T(15.4), 'hero', `<div class="t" style="font-size:96px;letter-spacing:-.01em">Your data is <em>worth protecting.</em></div><div class="s" data-d="1.0">Small habits. Big protection. <b>Stay safe online.</b></div>`, { wordDelay: .09 });
 
   return (lt) => {
@@ -1322,7 +1298,7 @@ function renderAt(t) {
   if (viewShift > 0.001) camera.setViewOffset(W, H, -viewShift * W, 0, W, H); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   bgMat.uniforms.uRed.value = redAmt;
-  gridMat.uniforms.uColor.value.set(0x94a3b8).lerp(new THREE.Color(0xf19aac), redAmt);
+  gridMat.uniforms.uColor.value.set(0xa1a1a1).lerp(new THREE.Color(0xf19aac), redAmt);
   gridMat.uniforms.uOpacity.value = .45 * gridOn;
   gridMat.uniforms.uCam.value.copy(camera.position);
     updateDust(t, redAmt);
@@ -1336,7 +1312,7 @@ function renderAt(t) {
 }
 
 async function boot() {
-  await Promise.all(['300', '400', '500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px Inter`)).concat([document.fonts.load('500 40px Mono'), document.fonts.load('700 40px Mono')]));
+  await Promise.all(['300', '400', '500', '600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px Geist`)).concat([document.fonts.load('500 40px GeistMono'), document.fonts.load('700 40px GeistMono')]));
   await document.fonts.ready;
   window.DURATION = DURATION;
   window.renderAt = renderAt;

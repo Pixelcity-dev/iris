@@ -12,6 +12,8 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "geist": "^1.10.0",
+    "lucide-static": "^1.90.0",
     "three": "^0.170.0"
   }
 }

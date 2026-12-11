@@ -4,79 +4,74 @@
 <meta charset="utf-8">
 <title>Data Protection — Cyber Security for Everyone</title>
 <style>
-@font-face{font-family:Inter;font-weight:300;src:url(node_modules/@fontsource/inter/files/inter-latin-300-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:400;src:url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:700;src:url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:800;src:url(node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:Inter;font-weight:900;src:url(node_modules/@fontsource/inter/files/inter-latin-900-normal.woff2) format('woff2')}
-@font-face{font-family:Mono;font-weight:500;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:Mono;font-weight:700;src:url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:300;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Light.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:400;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Regular.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:500;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Medium.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:600;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:700;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Bold.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:800;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Bold.woff2) format('woff2')}
+@font-face{font-family:Geist;font-weight:900;src:url(node_modules/geist/dist/fonts/geist-sans/Geist-Black.woff2) format('woff2')}
+@font-face{font-family:GeistMono;font-weight:500;src:url(node_modules/geist/dist/fonts/geist-mono/GeistMono-Medium.woff2) format('woff2')}
+@font-face{font-family:GeistMono;font-weight:600;src:url(node_modules/geist/dist/fonts/geist-mono/GeistMono-SemiBold.woff2) format('woff2')}
+@font-face{font-family:GeistMono;font-weight:700;src:url(node_modules/geist/dist/fonts/geist-mono/GeistMono-Bold.woff2) format('woff2')}
 
-html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#f6f8fb}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff}
 #stage canvas{position:absolute;left:0;top:0;display:block}
-#ui{position:absolute;inset:0;pointer-events:none;font-family:Inter,sans-serif;color:#0b1220;overflow:hidden}
-#dip{position:absolute;inset:0;background:#f6f8fb;opacity:0;pointer-events:none}
-#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 62%,rgba(15,23,42,.05) 100%)}
+#ui{position:absolute;inset:0;pointer-events:none;font-family:Geist,sans-serif;color:#171717;overflow:hidden;-webkit-font-smoothing:antialiased}
+#dip{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#vignette{display:none}
 
-/* highlight gradients: only for the words that matter */
-em,.hl{font-style:normal;--g:linear-gradient(90deg,#2563eb 0%,#7c3aed 100%)}
-em.r,.hl.r{--g:linear-gradient(90deg,#e11d48 0%,#f97316 100%)}
-em.g,.hl.g{--g:linear-gradient(90deg,#059669 0%,#0891b2 100%)}
-em,.hl,em .w,.b strong,.s b{background-image:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* Highlights: Vercel's classic warm gradients — used only on the words that matter */
+em,.hl{font-style:normal;--g:linear-gradient(90deg,#7928CA 0%,#FF0080 100%)}
+em.r,.hl.r{--g:linear-gradient(90deg,#FF4D4D 0%,#F9CB28 100%)}
+em,.hl,em .w{background-image:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 em:has(.w){background-image:none;color:inherit}
-.b strong,.s b{--g:linear-gradient(90deg,#2563eb 0%,#7c3aed 100%);font-weight:700}
+.b strong,.s b{font-weight:600;color:#171717}
 
 .cap{position:absolute;opacity:0;will-change:transform,opacity}
 .w{display:inline-block;white-space:pre;will-change:transform,opacity}
 
 .hero{left:0;right:0;bottom:118px;text-align:center}
-.hero .t{font-weight:900;font-size:120px;letter-spacing:.02em;line-height:1.08}
-.hero .s{margin-top:20px;font-weight:400;font-size:36px;color:#4b5563}
+.hero .t{font-weight:700;font-size:118px;letter-spacing:-.045em;line-height:1.05}
+.hero .s{margin-top:18px;font-weight:400;font-size:34px;letter-spacing:-.01em;color:#666}
 
 .lower{left:0;right:0;bottom:96px;text-align:center}
-.lower .t{font-weight:800;font-size:70px;letter-spacing:-.015em;line-height:1.1}
-.lower .s{margin-top:14px;font-weight:400;font-size:34px;color:#4b5563}
+.lower .t{font-weight:700;font-size:68px;letter-spacing:-.04em;line-height:1.1}
+.lower .s{margin-top:14px;font-weight:400;font-size:32px;letter-spacing:-.01em;color:#666}
 
 .statement{left:0;right:0;top:50%;text-align:center}
-.statement .t{font-weight:800;font-size:88px;letter-spacing:-.015em;line-height:1.1}
+.statement .t{font-weight:700;font-size:84px;letter-spacing:-.04em;line-height:1.1}
 
 .habit{left:118px;top:50%;width:640px}
-.habit .k{font-family:Mono;font-weight:700;font-size:20px;letter-spacing:.24em;color:#2563eb;display:flex;align-items:center;gap:18px}
-.habit .k .bar{height:3px;width:90px;background:linear-gradient(90deg,#2563eb,#7c3aed);transform-origin:left;border-radius:2px}
-.habit .n{font-weight:900;font-size:160px;line-height:.95;margin:14px 0 4px;letter-spacing:-.04em;
-  background-image:linear-gradient(135deg,#2563eb 0%,#7c3aed 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.habit .t{font-weight:800;font-size:62px;line-height:1.06;letter-spacing:-.02em}
-.habit .b{margin-top:24px;font-weight:400;font-size:30px;line-height:1.5;color:#4b5563}
+.habit .k{font-family:GeistMono;font-weight:500;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:#666;display:flex;align-items:center;gap:16px}
+.habit .k .bar{height:1px;width:120px;background:#171717;transform-origin:left}
+.habit .n{font-family:GeistMono;font-weight:500;font-size:22px;color:#171717;margin:26px 0 18px;display:inline-block;border:1px solid #eaeaea;border-radius:999px;padding:6px 16px;background:#fafafa}
+.habit .t{font-weight:700;font-size:66px;line-height:1.04;letter-spacing:-.045em}
+.habit .b{margin-top:26px;font-weight:400;font-size:29px;line-height:1.5;letter-spacing:-.01em;color:#666}
 
 .check{left:118px;top:50%;width:660px}
-.check .row{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:600;color:#111827;margin:20px 0;opacity:0}
-.check .box{width:46px;height:46px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(15,23,42,.08)}
-.check .box svg{width:30px;height:30px}
+.check .row{display:flex;align-items:center;gap:20px;font-size:34px;font-weight:500;letter-spacing:-.02em;color:#171717;margin:0;padding:16px 0;border-bottom:1px solid #eaeaea;opacity:0}
+.check .box{width:40px;height:40px;border-radius:999px;background:#171717;display:flex;align-items:center;justify-content:center}
+.check .box svg{width:24px;height:24px}
 
-/* 3D anchored callouts */
 .tag{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
-.tag .dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px rgba(255,255,255,.95),0 2px 10px rgba(15,23,42,.25)}
-.tag .ln{position:absolute;left:-1px;width:2px;background:currentColor;transform-origin:bottom}
-.tag .pill{position:absolute;white-space:nowrap;transform:translateX(-50%);padding:12px 22px 12px 40px;border-radius:999px;
-  font-weight:700;font-size:25px;color:#0b1220;background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 12px 32px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06)}
-.tag .pill::before{content:"";position:absolute;left:18px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:currentColor}
-.tag .pill{--c:currentColor}
-.tag .pill small{display:block;font-weight:500;font-size:19px;color:#6b7280;margin-top:2px}
-.tag.cyan{color:#2563eb}.tag.red{color:#e11d48}.tag.green{color:#059669}.tag.violet{color:#7c3aed}.tag.amber{color:#d97706}
-.tag .pill{color:#0b1220}
-.tag.cyan .pill::before{background:#2563eb}.tag.red .pill::before{background:#e11d48}.tag.green .pill::before{background:#059669}.tag.violet .pill::before{background:#7c3aed}.tag.amber .pill::before{background:#d97706}
+.tag .dot{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(0,0,0,.08)}
+.tag .ln{position:absolute;left:-.5px;width:1px;background:currentColor;transform-origin:bottom}
+.tag .pill{position:absolute;white-space:nowrap;transform:translateX(-50%);padding:10px 18px 10px 36px;border-radius:8px;
+  font-weight:500;font-size:24px;letter-spacing:-.01em;color:#171717;background:#fff;border:1px solid #eaeaea;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.tag .pill::before{content:"";position:absolute;left:16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#171717}
+.tag .pill small{display:block;font-weight:400;font-size:18px;color:#666;margin-top:2px}
+.tag.cyan{color:#171717}.tag.violet{color:#7928CA}.tag.red{color:#E5484D}.tag.green{color:#18a66a}.tag.amber{color:#F5A623}
+.tag.violet .pill::before{background:#7928CA}.tag.red .pill::before{background:#E5484D}.tag.green .pill::before{background:#18a66a}.tag.amber .pill::before{background:#F5A623}
 
-/* HUD */
 #hud{position:absolute;inset:0;opacity:0}
-#brand{position:absolute;left:64px;top:48px;font-family:Mono;font-weight:700;font-size:17px;letter-spacing:.3em;color:#64748b;display:flex;align-items:center;gap:14px}
-#brand i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed)}
-#chapter{position:absolute;right:64px;top:44px;text-align:right;font-family:Mono;font-weight:500;font-size:17px;letter-spacing:.22em;color:#64748b}
-#chapter b{display:block;font-family:Inter;font-weight:700;letter-spacing:0;font-size:24px;color:#0b1220;margin-top:6px}
-#prog{position:absolute;left:64px;right:64px;bottom:44px;height:3px;background:rgba(15,23,42,.08);border-radius:2px}
-#prog i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#2563eb,#7c3aed);border-radius:2px}
-#prog s{position:absolute;top:-4px;width:2px;height:11px;background:rgba(15,23,42,.18)}
+#brand{position:absolute;left:64px;top:48px;font-family:GeistMono;font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#666;display:flex;align-items:center;gap:12px}
+#brand i{width:8px;height:8px;border-radius:50%;background:#171717}
+#chapter{position:absolute;right:64px;top:44px;text-align:right;font-family:GeistMono;font-weight:500;font-size:16px;letter-spacing:.06em;color:#8f8f8f}
+#chapter b{display:block;font-family:Geist;font-weight:600;letter-spacing:-.02em;font-size:24px;color:#171717;margin-top:6px}
+#prog{position:absolute;left:64px;right:64px;bottom:44px;height:2px;background:#eaeaea;border-radius:1px}
+#prog i{position:absolute;left:0;top:0;bottom:0;background:#171717;border-radius:1px}
+#prog s{position:absolute;top:-4px;width:1px;height:10px;background:#d4d4d4}
 </style>
 </head>
 <body>
@@ -84,7 +79,7 @@ em:has(.w){background-image:none;color:inherit}
 <div id="vignette"></div>
 <div id="ui">
   <div id="hud">
-    <div id="brand"><i></i>DATA PROTECTION 101</div>
+    <div id="brand"><i></i>Data Protection 101</div>
     <div id="chapter"><span id="chn">01 / 10</span><b id="cht">Intro</b></div>
     <div id="prog"><i id="progbar"></i></div>
   </div>
