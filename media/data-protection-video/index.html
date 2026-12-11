@@ -21,11 +21,10 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#fff}
 #dip{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #vignette{display:none}
 
-/* Highlights: Vercel's classic warm gradients — used only on the words that matter */
-em,.hl{font-style:normal;--g:linear-gradient(90deg,#7928CA 0%,#FF0080 100%)}
-em.r,.hl.r{--g:linear-gradient(90deg,#FF4D4D 0%,#F9CB28 100%)}
-em,.hl,em .w{background-image:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-em:has(.w){background-image:none;color:inherit}
+/* Highlights: one solid accent colour, no gradients */
+em,.hl{font-style:normal;color:#0a8a4f}
+em.r,.hl.r{color:#E5484D}
+em .w{color:inherit}
 .b strong,.s b{font-weight:600;color:#171717}
 
 .cap{position:absolute;opacity:0;will-change:transform,opacity}
@@ -61,8 +60,8 @@ em:has(.w){background-image:none;color:inherit}
   font-weight:500;font-size:24px;letter-spacing:-.01em;color:#171717;background:#fff;border:1px solid #eaeaea;box-shadow:0 8px 30px rgba(0,0,0,.08)}
 .tag .pill::before{content:"";position:absolute;left:16px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:#171717}
 .tag .pill small{display:block;font-weight:400;font-size:18px;color:#666;margin-top:2px}
-.tag.cyan{color:#171717}.tag.violet{color:#7928CA}.tag.red{color:#E5484D}.tag.green{color:#18a66a}.tag.amber{color:#F5A623}
-.tag.violet .pill::before{background:#7928CA}.tag.red .pill::before{background:#E5484D}.tag.green .pill::before{background:#18a66a}.tag.amber .pill::before{background:#F5A623}
+.tag.cyan{color:#171717}.tag.violet{color:#0a8a4f}.tag.red{color:#E5484D}.tag.green{color:#0a8a4f}.tag.amber{color:#F5A623}
+.tag.violet .pill::before{background:#0a8a4f}.tag.red .pill::before{background:#E5484D}.tag.green .pill::before{background:#0a8a4f}.tag.amber .pill::before{background:#F5A623}
 
 #hud{position:absolute;inset:0;opacity:0}
 #brand{position:absolute;left:64px;top:48px;font-family:GeistMono;font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase;color:#666;display:flex;align-items:center;gap:12px}

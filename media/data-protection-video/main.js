@@ -27,9 +27,9 @@ const R = (a = 0, b = 1) => a + (b - a) * rnd();
 
 // Geist-style monochrome palette; colour only where it carries meaning
 const COL = {
-  cyan: 0x171717, blue: 0x8f8f8f, violet: 0x7928ca, red: 0xe5484d, green: 0x18a66a, amber: 0xf5a623, white: 0xa1a1a1,
+  cyan: 0x171717, blue: 0x8f8f8f, violet: 0x0a8a4f, red: 0xe5484d, green: 0x0a8a4f, amber: 0xf5a623, white: 0xa1a1a1,
 };
-const CSS = { cyan: '#171717', blue: '#666666', violet: '#7928CA', red: '#E5484D', green: '#18a66a', amber: '#F5A623', white: '#171717', dim: '#666666' };
+const CSS = { cyan: '#171717', blue: '#666666', violet: '#0a8a4f', red: '#E5484D', green: '#0a8a4f', amber: '#F5A623', white: '#171717', dim: '#666666' };
 const glow = (hex) => new THREE.Color(hex); // flat colour (clean look: no HDR glow)
 // clean look: no glows on any canvas drawing
 Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { set() {}, get() { return 0; } });
@@ -465,7 +465,7 @@ defineScene('life', 11, 27, (G, T0) => {
   const phone = new THREE.Group(); G.add(phone);
   const body = new THREE.Mesh(new RoundedBoxGeometry(1.7, 3.4, .16, 6, .2), metalMat); phone.add(body);
   const scr = canvasTex(512, 1024, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 54); c.fill();
+    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 54); c.fill();
     c.fillStyle = '#111827'; c.font = '300 120px Geist'; c.textAlign = 'center'; c.fillText('9:41', w / 2, 230);
     c.font = '500 30px Geist'; c.fillStyle = '#6b7280'; c.fillText('Friday, December 11', w / 2, 285);
     const apps = ['photo', 'chat', 'card', 'heart', 'pin', 'mail', 'user', 'cloud', 'lock', 'bank', 'folder', 'key'];
@@ -853,7 +853,7 @@ defineScene('mfa', 64, 79, (G, T0) => {
     phone.rotation.y = -.35 + Math.sin(lt * .6) * .1; phone.position.y = .2 + Math.sin(lt * 1.2) * .08;
     const codeT = range(lt, 10.0, 10.6);
     pct.draw((c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 46); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 46); c.fill();
       icon(c, 'shield', w / 2, 170, 60, CSS.violet, 8, 18);
       c.textAlign = 'center'; c.font = '600 30px Geist'; c.fillStyle = CSS.dim; c.fillText('Your sign-in code', w / 2, 300);
       c.font = '700 74px GeistMono'; c.fillStyle = '#111827'; c.shadowColor = CSS.violet; c.shadowBlur = 20; c.fillText('482 915', w / 2, 400); c.shadowBlur = 0;
@@ -1126,7 +1126,7 @@ defineScene('backup', 108, 122, (G, T0) => {
     beam.commit();
     // laptop screen
     lsc.draw((c, w, h) => {
-      const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, infected ? '#fff1f2' : '#ffffff'); g.addColorStop(1, infected ? '#ffe4e6' : '#eef2f7'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, infected ? '#fff1f2' : '#ffffff'); g.addColorStop(1, infected ? '#fff1f2' : '#ffffff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
       if (!infected) {
         const names = ['Photos', 'Taxes', 'Family', 'Work', 'School', 'Music', 'Recipes', 'Travel'];
         names.forEach((n, i) => { const x = 90 + (i % 4) * 225, y = 90 + Math.floor(i / 4) * 250; icon(c, 'folder', x + 60, y + 60, 55, lt > 11.3 ? CSS.green : CSS.cyan, 7, 12); c.font = '600 30px Geist'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText(n, x + 60, y + 165); });
@@ -1159,7 +1159,7 @@ defineScene('encrypt', 122, 136, (G, T0) => {
   // phone
   const phone = new THREE.Group(); phone.position.copy(A); G.add(phone);
   phone.add(new THREE.Mesh(new RoundedBoxGeometry(1.3, 2.6, .12, 6, .16), metalMat));
-  const psc = canvasTex(360, 720, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#eef2f7'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 40); c.fill(); icon(c, 'user', w / 2, 260, 70, CSS.cyan, 8, 18); c.font = '700 36px Geist'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText('You', w / 2, 420); });
+  const psc = canvasTex(360, 720, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.beginPath(); c.roundRect(0, 0, w, h, 40); c.fill(); icon(c, 'user', w / 2, 260, 70, CSS.cyan, 8, 18); c.font = '700 36px Geist'; c.fillStyle = '#111827'; c.textAlign = 'center'; c.fillText('You', w / 2, 420); });
   const pm = texPlane(psc, 1.18, { intensity: 1.3 }); pm.position.z = .065; phone.add(pm);
   // bank tower
   const bank = new THREE.Group(); bank.position.copy(B); G.add(bank);
