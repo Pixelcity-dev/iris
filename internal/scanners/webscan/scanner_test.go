@@ -269,3 +269,41 @@ func hasFinding(findings []core.Finding, ruleID string) bool {
 	}
 	return false
 }
+
+// A single-page app answers every unknown path with its index page. Those
+// answers are not exposed files.
+func TestExposedFilesIgnoresSPAFallback(t *testing.T) {
+	spa := "<!doctype html><html><body>app</body></html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = w.Write([]byte(spa))
+	}))
+	defer srv.Close()
+	target, _ := url.Parse(srv.URL)
+	if got := checkExposedFiles(target, srv.Client()); len(got) != 0 {
+		t.Fatalf("expected no findings for an SPA fallback, got %d: %+v", len(got), got[0].Title)
+	}
+}
+
+// A real file that differs from the fallback must still be reported.
+func TestExposedFilesStillReportsRealFile(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/.env" {
+			_, _ = w.Write([]byte("APP_KEY=abc\nDB_PASSWORD=hunter2\n"))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+	target, _ := url.Parse(srv.URL)
+	got := checkExposedFiles(target, srv.Client())
+	found := false
+	for _, f := range got {
+		if strings.Contains(f.Title, "/.env") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected the real .env to be reported, got %+v", got)
+	}
+}

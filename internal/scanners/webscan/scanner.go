@@ -810,6 +810,9 @@ func checkExposedFiles(target *url.URL, client *http.Client) []core.Finding {
 		{"/package.json", core.SeverityMedium, "package.json exposed", "Block package.json"},
 		{"/.aws/credentials", core.SeverityCritical, "Potential AWS credentials exposed", "Block"},
 	}
+	// Single-page apps answer every unknown path with 200 and the same index
+	// page. Remember that page so such answers are not reported as exposed files.
+	fallback := fallbackBody(base, client)
 	for _, p := range paths {
 		// For security.txt we want opposite: missing is info, present is not a finding
 		isSecurityTxt := p.path == "/.well-known/security.txt"
@@ -831,6 +834,9 @@ func checkExposedFiles(target *url.URL, client *http.Client) []core.Finding {
 					Confidence:  1.0,
 				})
 			}
+			continue
+		}
+		if resp.StatusCode == 200 && fallback != "" && body == fallback {
 			continue
 		}
 		if resp.StatusCode == 200 {
@@ -857,6 +863,16 @@ func checkExposedFiles(target *url.URL, client *http.Client) []core.Finding {
 		}
 	}
 	return findings
+}
+
+// fallbackBody returns the body served for a path that cannot exist, or "" when
+// the server answers such a path with an error as it should.
+func fallbackBody(base string, client *http.Client) string {
+	resp, body := fetchURL(base+"/iris-probe-7f3a9c1e-does-not-exist", client)
+	if resp == nil || resp.StatusCode != 200 {
+		return ""
+	}
+	return body
 }
 
 // 8. Clickjacking
