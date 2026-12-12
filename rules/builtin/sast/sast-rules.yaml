@@ -5,7 +5,7 @@ rules:
     category: injection
     language: generic
     scanner_type: sast
-    description: Detects potential SQL injection vulnerabilities
+    description: Detects SQL statements built by concatenation, formatting or interpolation (parameterised queries are not reported)
     fix: Use parameterized queries or ORM methods instead of string concatenation
     references:
       - https://cwe.mitre.org/data/definitions/89.html
@@ -15,7 +15,7 @@ rules:
       - injection
       - owasp-top10
     enabled: true
-    pattern: '(?i)\b(SELECT\b[^;]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)\b'
+    pattern: '(?i)\x22[^\x22]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x22]*\x22\s*\+\s*[A-Za-z_(]|[A-Za-z_)\]]\s*\+\s*\x22[^\x22]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)|\x27[^\x27]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x27]*\x27\s*\+\s*[A-Za-z_(]|[A-Za-z_)\]]\s*\+\s*\x27[^\x27]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)|\x60[^\x60]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x60]*\x60\s*\+\s*[A-Za-z_(]|[A-Za-z_)\]]\s*\+\s*\x60[^\x60]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)|\x60[^\x60]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x60]*\$\{|\x22[^\x22]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x22]*\$[A-Za-z_{]|(?:format|sprintf|formatted)\s*\(\s*\x22[^\x22]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x22]*%[sdvq]|\bf[\x22\x27][^\x22\x27]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x22\x27]*\{|\x22[^\x22]*(?:SELECT\b[^\x22\x27\x60]*\bFROM|INSERT\s+INTO|UPDATE\s+[A-Za-z0-9_.]+\s+SET|DELETE\s+FROM)[^\x22]*\x22\s*%\s*[A-Za-z_(]'
 
   - id: sast-xss-detection
     name: Cross-Site Scripting (XSS)

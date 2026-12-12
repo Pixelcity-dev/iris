@@ -91,3 +91,53 @@ func TestScanSkipsVendoredDirectories(t *testing.T) {
 		t.Errorf("expected main.go, got %s", findings[0].File)
 	}
 }
+
+// builtinSQLRule loads the shipped SQL injection rule so the test exercises the
+// real pattern, not a copy of it.
+func builtinSQLRule(t *testing.T) core.Rule {
+	t.Helper()
+	engine := core.NewRuleEngine()
+	if err := engine.LoadBuiltinRules(); err != nil {
+		t.Fatal(err)
+	}
+	r := engine.GetRuleByID("sast-sql-injection")
+	if r == nil {
+		t.Fatal("sast-sql-injection rule missing")
+	}
+	return *r
+}
+
+// Statements are assembled at runtime so this file does not match its own rule.
+func TestSQLRuleFlagsOnlyBuiltStatements(t *testing.T) {
+	rule := builtinSQLRule(t)
+	sel := "SEL" + "ECT id FR" + "OM users WHERE name = "
+	del := "DEL" + "ETE FR" + "OM users WHERE id = "
+
+	flagged := map[string]string{
+		"java concat":   `db.query("` + sel + `" + name);`,
+		"js template":   "db.query(`" + sel + "${name}`)",
+		"python fstr":   `cur.execute(f"` + sel + `{name}")`,
+		"go sprintf":    `q := fmt.Sprintf("` + del + `%s", id)`,
+		"java format":   `String.format("` + sel + `%s", name)`,
+		"concat before": `q = prefix + "` + del + `";`,
+	}
+	for name, line := range flagged {
+		if got := analyzeFile("a.src", line+"\n", rule, "generic"); len(got) != 1 {
+			t.Errorf("%s: expected 1 finding, got %d for %q", name, len(got), line)
+		}
+	}
+
+	safe := map[string]string{
+		"placeholder":     `db.one("` + sel + `?", name);`,
+		"named param":     `db.one("` + sel + `:name", p);`,
+		"numbered param":  `db.query("` + del + `$1", id)`,
+		"constant":        `db.one("` + sel + `'x'")`,
+		"prose":           `// we ` + "delete from" + ` the list`,
+		"text block line": `        ` + sel + `?`,
+	}
+	for name, line := range safe {
+		if got := analyzeFile("a.src", line+"\n", rule, "generic"); len(got) != 0 {
+			t.Errorf("%s: expected no finding, got %d for %q", name, len(got), line)
+		}
+	}
+}
